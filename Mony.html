@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>نظام رواتب الموظفين</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        direction: rtl;
+        background: #f4f6f8;
+        padding: 20px;
+    }
+    h2 {
+        text-align: center;
+    }
+    input, button {
+        padding: 6px;
+        margin: 5px;
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        background: #fff;
+        margin-top: 20px;
+    }
+    th, td {
+        border: 1px solid #ccc;
+        padding: 8px;
+        text-align: center;
+    }
+    th {
+        background: #eee;
+    }
+    .paid {
+        background: #d4edda;
+    }
+    .unpaid {
+        background: #f8d7da;
+    }
+
+    @media print {
+        button, input {
+            display: none;
+        }
+        body {
+            background: #fff;
+        }
+    }
+</style>
+</head>
+<body>
+
+<h2>نظام إدارة رواتب الموظفين</h2>
+
+<!-- إضافة موظف -->
+<div>
+    <input type="text" id="name" placeholder="اسم الموظف">
+    <input type="number" id="salary" placeholder="الراتب">
+    <input type="month" id="month">
+    <button onclick="addEmployee()">إضافة</button>
+    <button onclick="window.print()">طباعة / PDF</button>
+</div>
+
+<table>
+    <thead>
+        <tr>
+            <th>اسم الموظف</th>
+            <th>الراتب</th>
+            <th>شهر العمل</th>
+            <th>تاريخ الاستحقاق</th>
+            <th>تاريخ الصرف</th>
+            <th>الحالة</th>
+            <th>إجراء</th>
+        </tr>
+    </thead>
+    <tbody id="tableBody"></tbody>
+</table>
+
+<script>
+let employees = JSON.parse(localStorage.getItem("employees")) || [];
+
+function addEmployee() {
+    const name = document.getElementById("name").value;
+    const salary = document.getElementById("salary").value;
+    const month = document.getElementById("month").value;
+
+    if (!name || !salary || !month) {
+        alert("كمل البيانات");
+        return;
+    }
+
+    const [year, m] = month.split("-");
+    const dueDate = new Date(year, m, 1);
+
+    employees.push({
+        name,
+        salary,
+        month,
+        dueDate: dueDate.toISOString().split("T")[0],
+        payDate: "",
+        status: "لم يتم الصرف"
+    });
+
+    save();
+    render();
+}
+
+function paySalary(index) {
+    const today = new Date().toISOString().split("T")[0];
+    employees[index].payDate = today;
+    employees[index].status = "تم الصرف";
+    save();
+    render();
+}
+
+function save() {
+    localStorage.setItem("employees", JSON.stringify(employees));
+}
+
+function render() {
+    const tbody = document.getElementById("tableBody");
+    tbody.innerHTML = "";
+
+    employees.forEach((emp, i) => {
+        const tr = document.createElement("tr");
+        tr.className = emp.status === "تم الصرف" ? "paid" : "unpaid";
+
+        tr.innerHTML = `
+            <td>${emp.name}</td>
+            <td>${emp.salary}</td>
+            <td>${emp.month}</td>
+            <td>${emp.dueDate}</td>
+            <td>${emp.payDate || "-"}</td>
+            <td>${emp.status}</td>
+            <td>
+                ${emp.status === "لم يتم الصرف" 
+                ? `<button onclick="paySalary(${i})">صرف</button>` 
+                : ""}
+            </td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+render();
+</script>
+
+</body>
+</html>
